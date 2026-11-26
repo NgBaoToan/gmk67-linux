@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+# USB captures contain everything typed during the capture: never commit them.
+captures/
+*.pcap
+*.pcapng

@@ -1,0 +1,19 @@
+[project]
+name = "gmk67"
+version = "0.1.0"
+description = "Cấu hình bàn phím Zuoya GMK67 trên Linux (RGB, đổi phím)"
+requires-python = ">=3.10"
+dependencies = ["hidapi>=0.14"]
+
+[project.scripts]
+gmk67 = "gmk67.cli:main"
+
+[project.gui-scripts]
+gmk67-gui = "gmk67.gui:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["gmk67"]

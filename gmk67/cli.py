@@ -1,0 +1,146 @@
+"""gmk67 — command line tool for the Zuoya GMK67 on Linux."""
+
+import argparse
+import sys
+
+from . import capture, protocol
+from .layout import ROWS, key_index, scancode
+
+
+def _send(args, packets: list[bytes]) -> None:
+    if args.dry_run:
+        for i, p in enumerate(packets):
+            print(f"{i:3}: {protocol.hexdump(p)}")
+        return
+    from .device import Keyboard
+    with Keyboard(args.vid, args.pid, args.interface) as kb:
+        kb.send_all(packets)
+    print(f"đã gửi {len(packets)} gói")
+
+
+def cmd_list(args):
+    from .device import list_interfaces
+    for d in list_interfaces(args.vid, args.pid):
+        print(f"{d['vendor_id']:04x}:{d['product_id']:04x} if={d['interface_number']} "
+              f"usage={d['usage_page']:04x}:{d['usage']:04x} "
+              f"{d['manufacturer_string']!r} {d['product_string']!r}  {d['path'].decode(errors='replace')}")
+
+
+def cmd_keys(args):
+    for row in ROWS:
+        print("  ".join(f"{label}={idx:#04x}" for label, idx in row))
+
+
+def cmd_rgb(args):
+    per_key = {}
+    for item in args.key or []:
+        name, _, color = item.partition("=")
+        per_key[key_index(name)] = protocol.parse_color(color)
+    mode = protocol.MODES[args.mode] if args.mode in protocol.MODES else int(args.mode, 0)
+    _send(args, protocol.lighting_packets(
+        protocol.Lighting(mode=mode, background=protocol.parse_color(args.color), per_key=per_key)))
+
+
+def cmd_demo(args):
+    """Cycle through every effect so you can check them by eye."""
+    import time
+    modes = list(protocol.MODES.items()) + [(f"mode {m}", m) for m in range(9, args.extra + 1)]
+    color = protocol.parse_color(args.color)
+    for i, (name, m) in enumerate(modes, 1):
+        print(f"[{i}/{len(modes)}] {name} (mode {m}) — {args.seconds}s", flush=True)
+        _send(args, protocol.lighting_packets(protocol.Lighting(mode=m, background=color)))
+        time.sleep(args.seconds)
+    _send(args, protocol.lighting_packets(protocol.Lighting(protocol.MODES["static"], (255, 255, 255))))
+    print("xong, đã trả về trắng tĩnh")
+
+
+def _mapping(items) -> dict[int, int]:
+    out = {}
+    for item in items or []:
+        src, _, dst = item.partition("=")
+        out[key_index(src)] = scancode(dst)
+    return out
+
+
+def cmd_remap(args):
+    if args.reset:
+        _send(args, protocol.reset_keymap_packets())
+    else:
+        _send(args, protocol.keymap_packets(_mapping(args.map), _mapping(args.fn_layer)))
+
+
+def cmd_decode(args):
+    packets = capture.extract(args.pcap, args.address)
+    for i, p in enumerate(packets):
+        print(f"{i:3}: {protocol.hexdump(p)}")
+    if args.save:
+        capture.save(packets, args.save)
+        print(f"đã lưu {len(packets)} gói vào {args.save}")
+
+
+def cmd_diff(args):
+    load = lambda f: capture.load(f) if f.endswith(".txt") else capture.extract(f)
+    for line in capture.diff(load(args.a), load(args.b)) or ["giống nhau"]:
+        print(line)
+
+
+def cmd_replay(args):
+    packets = capture.load(args.file)
+    if any(len(p) != 64 for p in packets):
+        sys.exit("mọi gói phải dài đúng 64 byte")
+    _send(args, packets)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="gmk67", description="Cấu hình bàn phím Zuoya GMK67 trên Linux")
+    ap.add_argument("--vid", type=lambda s: int(s, 16), help="VID hex, vd 05ac")
+    ap.add_argument("--pid", type=lambda s: int(s, 16), help="PID hex, vd 024f")
+    ap.add_argument("--interface", type=int, default=0)
+    ap.add_argument("-n", "--dry-run", action="store_true", help="chỉ in gói tin, không gửi")
+    sub = ap.add_subparsers(required=True)
+
+    sub.add_parser("list", help="liệt kê thiết bị HID").set_defaults(func=cmd_list)
+    sub.add_parser("keys", help="tên và chỉ số các phím").set_defaults(func=cmd_keys)
+
+    p = sub.add_parser("rgb", help="đặt đèn")
+    p.add_argument("--mode", default="static", help="|".join(protocol.MODES) + " hoặc số")
+    p.add_argument("--color", default="ffffff", help="màu nền RRGGBB hoặc tên")
+    p.add_argument("--key", action="append", metavar="PHÍM=MÀU", help="màu riêng, vd esc=ff0000")
+    p.set_defaults(func=cmd_rgb)
+
+    p = sub.add_parser("demo", help="chạy lần lượt mọi hiệu ứng")
+    p.add_argument("--color", default="00a0ff")
+    p.add_argument("--seconds", type=float, default=8)
+    p.add_argument("--extra", type=int, default=0, help="thử thêm mã 9..N (tìm hiệu ứng ẩn)")
+    p.set_defaults(func=cmd_demo)
+
+    p = sub.add_parser("remap", help="đổi phím")
+    p.add_argument("--map", action="append", metavar="PHÍM=MÃ", help="vd caps=lctrl")
+    p.add_argument("--fn", dest="fn_layer", action="append", metavar="PHÍM=MÃ", help="lớp Fn, vd j=left (Fn+J thành mũi tên trái)")
+    p.add_argument("--reset", action="store_true", help="xoá mọi thay đổi")
+    p.set_defaults(func=cmd_remap)
+
+    p = sub.add_parser("decode", help="trích gói từ file .pcapng")
+    p.add_argument("pcap")
+    p.add_argument("--address", type=int, help="usb.device_address của bàn phím")
+    p.add_argument("--save", metavar="FILE.txt")
+    p.set_defaults(func=cmd_decode)
+
+    p = sub.add_parser("diff", help="so sánh hai bản ghi (.pcapng hoặc .txt)")
+    p.add_argument("a")
+    p.add_argument("b")
+    p.set_defaults(func=cmd_diff)
+
+    p = sub.add_parser("replay", help="gửi lại gói từ file .txt")
+    p.add_argument("file")
+    p.set_defaults(func=cmd_replay)
+
+    args = ap.parse_args(argv)
+    try:
+        args.func(args)
+    except (ValueError, RuntimeError, OSError) as e:
+        sys.exit(f"lỗi: {e}")
+
+
+if __name__ == "__main__":
+    main()
