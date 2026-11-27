@@ -33,10 +33,10 @@ class Keyboard:
                 break
         if not path:
             if hid.enumerate(*BOOTLOADER):
-                raise DeviceNotFound("bàn phím đang ở chế độ bootloader (0c45:7040)")
+                raise DeviceNotFound("the keyboard is in bootloader mode (0c45:7040)")
             raise DeviceNotFound(
-                "không tìm thấy GMK67. Cắm dây USB (không dùng 2.4G/Bluetooth), "
-                "kiểm tra quyền udev, hoặc chạy `gmk67 list` để xem VID:PID")
+                "GMK67 not found. Connect the USB cable (not 2.4 GHz/Bluetooth), "
+                "check the udev permissions, or run `gmk67 list` to see the VID:PID")
         self.dev = hid.device()
         self.dev.open_path(path)
         self.delay = delay
@@ -45,7 +45,7 @@ class Keyboard:
         """64-byte feature report; report ID 0 prepended as hidapi requires."""
         assert len(packet) == 64
         if self.dev.send_feature_report(b"\x00" + packet) < 0:
-            raise OSError(f"gửi thất bại: {self.dev.error()}")
+            raise OSError(f"send failed: {self.dev.error()}")
         time.sleep(self.delay)
         try:
             self.dev.get_feature_report(0, 65)  # community tool reads back after each send

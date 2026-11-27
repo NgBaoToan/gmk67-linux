@@ -56,8 +56,8 @@ gmk67-gui
 Effects: `static`, `breathing`, `spectrum`, `raindrops`, `ripple`, `wave`, `starry`, `rolling`
 (or a number, e.g. `--mode 9`).
 
-In the GUI's remap tab (**Đổi phím**; the interface is in Vietnamese for now), click a key, pick
-the new code, press **Gán** (assign), then **Áp dụng** (apply).
+In the GUI's **Key remap** tab, choose **Top layer** or **Fn layer**, click a key, pick
+the new code, press **Assign**, then **Apply**.
 
 ![GUI: key remap tab](docs/images/gui-remap.png)
 

@@ -44,7 +44,7 @@ RGB = tuple[int, int, int]
 
 def _pad(data: bytes | bytearray) -> bytes:
     if len(data) > REPORT_LEN:
-        raise ValueError("gói tin dài hơn 64 byte")
+        raise ValueError("packet longer than 64 bytes")
     return bytes(data) + bytes(REPORT_LEN - len(data))
 
 
@@ -67,7 +67,7 @@ def parse_color(s: str) -> RGB:
              "cyan": "00ffff", "magenta": "ff00ff", "orange": "ff8000", "purple": "8000ff"}
     s = named.get(s.lower(), s)
     if len(s) != 6:
-        raise ValueError(f"màu '{s}' phải có dạng RRGGBB")
+        raise ValueError(f"colour '{s}' must be RRGGBB")
     v = int(s, 16)
     return (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF
 

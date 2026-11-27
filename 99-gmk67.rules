@@ -1,6 +1,6 @@
-# Cho phép người dùng thường truy cập GMK67 qua hidraw.
-# Cài: sudo cp 99-gmk67.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
-# Nếu `gmk67 list` cho VID:PID khác, sửa hai giá trị dưới đây.
+# Let ordinary users access the GMK67 through hidraw.
+# Install: sudo cp 99-gmk67.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+# If `gmk67 list` shows another VID:PID, edit the two values below.
 KERNEL=="hidraw*", ATTRS{idVendor}=="05ac", ATTRS{idProduct}=="024f", TAG+="uaccess"
-# Bootloader (chỉ để khôi phục)
+# Bootloader (recovery only)
 KERNEL=="hidraw*", ATTRS{idVendor}=="0c45", ATTRS{idProduct}=="7040", TAG+="uaccess"

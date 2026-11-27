@@ -13,7 +13,7 @@ _FILTER = ("(usb.setup.bRequest == 9 && usb.setup.bmRequestType == 0x21) || "
 def _tshark() -> str:
     exe = shutil.which("tshark") or r"C:\Program Files\Wireshark\tshark.exe"
     if not Path(exe).exists() and not shutil.which(exe):
-        raise RuntimeError("cần cài Wireshark (tshark)")
+        raise RuntimeError("Wireshark (tshark) is required")
     return exe
 
 
@@ -50,12 +50,12 @@ def diff(a: list[bytes], b: list[bytes]) -> list[str]:
     one setting changed (e.g. effect Static vs Breathing)."""
     out = []
     if len(a) != len(b):
-        out.append(f"số gói khác nhau: {len(a)} vs {len(b)}")
+        out.append(f"packet count differs: {len(a)} vs {len(b)}")
     for i, (x, y) in enumerate(zip(a, b)):
         def at(p: bytes, j: int) -> str:
             return f"{p[j]:02x}" if j < len(p) else "--"
         changes = [f"[{j}] {at(x, j)}->{at(y, j)}"
                    for j in range(max(len(x), len(y))) if at(x, j) != at(y, j)]
         if changes:
-            out.append(f"gói #{i} ({x[:2].hex(' ')}): " + ", ".join(changes))
+            out.append(f"packet #{i} ({x[:2].hex(' ')}): " + ", ".join(changes))
     return out

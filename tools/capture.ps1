@@ -15,9 +15,9 @@ New-Item -ItemType Directory -Force $outDir | Out-Null
 $outDir = (Resolve-Path $outDir).Path
 Start-Transcript -Path (Join-Path $outDir "$Name.log") -Force | Out-Null
 trap {
-    Write-Host "LOI: $_" -ForegroundColor Red
+    Write-Host "ERROR: $_" -ForegroundColor Red
     Stop-Transcript | Out-Null
-    Read-Host 'Nhan Enter de dong'
+    Read-Host 'Press Enter to close'
     exit 1
 }
 
@@ -30,11 +30,11 @@ $out = Join-Path $outDir "$Name.pcapng"
 $cmdline = "`"`"$usbpcap`" -d \\.\USBPcap$Hub --devices $Device --inject-descriptors -o - | `"$tshark`" -i - -a duration:$Seconds -w `"$out`"`""
 $p = Start-Process cmd.exe -ArgumentList @('/c', $cmdline) -PassThru -NoNewWindow
 Start-Sleep 4
-if ($p.HasExited) { throw "cmd thoat som, ma $($p.ExitCode)" }
-Write-Host "DANG GHI '$Name' trong $Seconds giay (hub $Hub, thiet bi $Device). Lam thao tac trong ZUOYO ngay bay gio..." -ForegroundColor Green
+if ($p.HasExited) { throw "cmd exited early, code $($p.ExitCode)" }
+Write-Host "RECORDING '$Name' for $Seconds seconds (hub $Hub, device $Device). Make the change in ZUOYO now..." -ForegroundColor Green
 for ($s = $Seconds - 4; $s -gt 0; $s--) { Write-Host -NoNewline "$s "; Start-Sleep 1 }
 $p | Wait-Process -Timeout 20 -ErrorAction SilentlyContinue
 Get-Process USBPcapCMD -ErrorAction SilentlyContinue | Stop-Process -Force
-Write-Host "`nXong. File: $out  $((Get-Item $out -ErrorAction SilentlyContinue).Length) byte"
+Write-Host "`nDone. File: $out  $((Get-Item $out -ErrorAction SilentlyContinue).Length) byte"
 Stop-Transcript | Out-Null
-Read-Host 'Nhan Enter de dong'
+Read-Host 'Press Enter to close'

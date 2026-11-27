@@ -36,9 +36,9 @@ def key_index(name: str) -> int:
     try:
         v = int(n, 0)
     except ValueError:
-        raise ValueError(f"không biết phím '{name}'. Xem: gmk67 keys") from None
+        raise ValueError(f"unknown key '{name}'. See: gmk67 keys") from None
     if not 0 < v < 0x90:
-        raise ValueError(f"chỉ số phím {v} ngoài phạm vi")
+        raise ValueError(f"key index {v} out of range")
     return v
 
 
@@ -69,4 +69,4 @@ def scancode(name: str) -> int:
     try:
         return int(n, 0)
     except ValueError:
-        raise ValueError(f"không biết mã phím '{name}'") from None
+        raise ValueError(f"unknown key code '{name}'") from None

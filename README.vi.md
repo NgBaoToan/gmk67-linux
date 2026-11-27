@@ -56,7 +56,7 @@ gmk67-gui
 Hiệu ứng: `static`, `breathing`, `spectrum`, `raindrops`, `ripple`, `wave`, `starry`, `rolling`
 (hoặc số, ví dụ `--mode 9`).
 
-Trong giao diện, tab **Đổi phím**: bấm một phím, chọn mã mới, **Gán**, rồi **Áp dụng**.
+Trong giao diện, tab **Key remap**: chọn **Top layer** (lớp chính) hoặc **Fn layer**, bấm một phím, chọn mã mới, **Assign** (gán), rồi **Apply** (áp dụng).
 
 ![Giao diện: tab đổi phím](docs/images/gui-remap.png)
 

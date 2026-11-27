@@ -1,7 +1,7 @@
 [project]
 name = "gmk67"
 version = "0.1.0"
-description = "Cấu hình bàn phím Zuoya GMK67 trên Linux (RGB, đổi phím)"
+description = "Configure the Zuoya GMK67 keyboard on Linux (RGB, key remap)"
 requires-python = ">=3.10"
 dependencies = ["hidapi>=0.14"]
 
